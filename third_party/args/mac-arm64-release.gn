@@ -1,4 +1,4 @@
-# gn args for upstream libwebrtc M150, macOS arm64 (scripts/build-libwebrtc.sh).
+# gn args for upstream libwebrtc M159, macOS arm64 (scripts/build-libwebrtc.sh).
 # The system libc++ (binding.gyp compiles against it too), RTTI and exported
 # symbols. No H264/H265: VP8, VP9 and
 # AV1 (libaom encode, dav1d decode) only.
@@ -32,3 +32,8 @@ proprietary_codecs = false
 rtc_libvpx_build_vp9 = true
 enable_libaom = true
 rtc_include_dav1d_in_internal_decoder_factory = true
+
+# No Rust (on by default in M159): its parts compile to .rlib archives,
+# not the objects build-libwebrtc.sh archives, and would need Rust's std
+# linked into the addon. The C++ implementations are used instead.
+rtc_rust = false

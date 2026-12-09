@@ -39,7 +39,7 @@ webrtc::scoped_refptr<webrtc::RTCStatsCollectorCallback> MakeStatsCallback(
 struct PcRef {
   webrtc::PeerConnectionInterface* pc = nullptr;
   // Any thread. Set on the JS thread before the PC is closed, so work queued
-  // on libwebrtc's threads can skip a closing PC (src/sink_reassert.cc).
+  // on libwebrtc's threads can skip a closing PC (src/receiver_mute.cc).
   std::atomic<bool> closed{false};
 
   // Signaling thread only. The SDP of every description the last snapshot

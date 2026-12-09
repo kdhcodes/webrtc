@@ -106,11 +106,14 @@ type Encoding = Record<string, unknown>;
  *
  * - Audio has no scaleResolutionDownBy or maxFramerate (the spec removes
  *   them; libwebrtc keeps what it was given).
- * - Video always has scaleResolutionDownBy. libwebrtc leaves it unset and
- *   applies the spec's defaults itself: 1 for an encoding without one when
- *   another has one, otherwise 2^(n - 1 - i) over the n layers it was
- *   created with (`envelope`, the rids at creation; a layer a remote
- *   description removed still counts). The value shown is that default.
+ * - Video always has scaleResolutionDownBy. Since M159 libwebrtc's
+ *   AddTransceiver() sets the spec's defaults on the encodings itself (1 for
+ *   an encoding without one when another has one, otherwise 2^(n - 1 - i)
+ *   over the n layers), so they usually arrive set. When they arrive
+ *   unset (always, up to M150), libwebrtc applies the same defaults when it
+ *   encodes, and the value shown is that default, over the n layers the
+ *   sender was created with (`envelope`, the rids at creation; a layer a
+ *   remote description removed still counts).
  *
  * `synthesized` is true when every scale shown is such a default, so
  * setParameters() can tell them from values the caller chose.

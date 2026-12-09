@@ -1,4 +1,4 @@
-# gn args for upstream libwebrtc M150, Linux x64 (scripts/build-libwebrtc.sh).
+# gn args for upstream libwebrtc M159, Linux x64 (scripts/build-libwebrtc.sh).
 # Chromium's hermetic libc++ (std::__Cr): binding.gyp compiles against the
 # headers shipped in include/, and its objects go into libwebrtc.a. Built
 # against Chromium's Debian sysroot, so no system packages are needed. No
@@ -37,3 +37,8 @@ proprietary_codecs = false
 rtc_libvpx_build_vp9 = true
 enable_libaom = true
 rtc_include_dav1d_in_internal_decoder_factory = true
+
+# No Rust (on by default in M159): its parts compile to .rlib archives,
+# not the objects build-libwebrtc.sh archives, and would need Rust's std
+# linked into the addon. The C++ implementations are used instead.
+rtc_rust = false

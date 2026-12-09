@@ -9,7 +9,7 @@
 // Threading: libwebrtc calls the sink under its broadcaster's sink lock, on
 // the JS thread for local tracks (inside pushData/pushFrame) and on a media
 // thread for remote ones. RemoveSink is a blocking proxy call (signaling
-// thread for audio, worker thread for video). So delivery only ever uses
+// thread for audio, network thread for video). So delivery only ever uses
 // NonBlockingCall on an unbounded TSFN (the video bound is on our own queue,
 // and drops rather than blocks), and no lock of ours is held across
 // RemoveSink.

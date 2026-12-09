@@ -2,8 +2,9 @@
 Draft issue for issues.webrtc.org (component: Internals > Media > Video).
 Not filed. Written 2026-11-19 from this repo's investigation. Line numbers
 are upstream M150 (branch-heads/7871 at 05e02da) and upstream main at 9bedb7b388b6d6204a7f6621596dd5a348df686c
-(2026-11-19), marked as such. Our workaround: src/sink_reassert.cc
-(PLAN.md "Gotchas").
+(2026-11-19), marked as such. We worked around it in src/sink_reassert.cc
+until the M159 upgrade (2026-12-09), where the trigger described here no
+longer exists but the SetSink(ssrc, nullptr) does (PLAN.md "Gotchas").
 -->
 
 # A packet for a signaled SSRC in the unsignaled path nulls that stream's sink for good (ReCreateDefaultReceiveStream calls SetSink(ssrc, nullptr))
@@ -54,7 +55,7 @@ each sending the other video:
 
 With the CPU saturated (a dozen `yes > /dev/null`), step 3 times out in
 about 1 run in 180 (this repo's `scripts/stress-removetrack-race.mjs`,
-minus the workaround). It never failed on an idle machine. In a failing
+since deleted, minus the workaround). It never failed on an idle machine. In a failing
 run libwebrtc's log (info) shows, on the worker thread, right after the
 renegotiation:
 

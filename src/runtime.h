@@ -1,4 +1,5 @@
-// Process-wide libwebrtc state: the three threads and the factory.
+// Process-wide libwebrtc state: the two threads (signaling and network) and
+// the factory.
 #pragma once
 
 #include "api/peer_connection_interface.h"
@@ -20,9 +21,5 @@ webrtc::Thread* SignalingThread();
 // transport objects live on it (they aren't proxied), so registering their
 // observers has to happen there.
 webrtc::Thread* NetworkThread();
-
-// The factory's worker thread. Media channels live on it, and so does the
-// worker-thread state of RTP receivers (src/sink_reassert.cc).
-webrtc::Thread* WorkerThread();
 
 }  // namespace wrtc

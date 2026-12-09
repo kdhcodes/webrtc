@@ -10,7 +10,6 @@ third_party/dav1d
 third_party/dav1d/libdav1d/src/ext/x86/x86inc.asm
 third_party/libaom
 third_party/libaom/source/libaom/third_party/fastfeat
-third_party/libaom/source/libaom/third_party/vector
 third_party/libaom/source/libaom/third_party/x86inc
 third_party/libc++
 third_party/libc++abi
@@ -26,3 +25,4 @@ third_party/pffft
 third_party/protobuf
 third_party/protobuf/third_party/utf8_range
 third_party/rnnoise
+third_party/sframe

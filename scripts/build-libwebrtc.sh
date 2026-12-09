@@ -18,11 +18,12 @@
 # darwin-arm64 builds on an arm64 Mac with Xcode. Both Linux triples build on
 # an x64 Linux host (arm64 cross-compiles with Chromium's arm64 sysroot) from
 # one checkout. Everything comes from depot_tools, gclient hooks and Chromium's
-# sysroots: no system packages beyond git, python3 and curl.
+# sysroots: no system packages beyond git, python3, curl, patch and, on
+# Linux, pkg-config (gn gen runs it; a bare Debian image has none).
 #
 # Environment:
 #   WEBRTC_CHECKOUT  gclient root, outside the repo and reused across builds
-#                    (default ~/src/webrtc-m150). Holds depot_tools/ and src/;
+#                    (default ~/src/webrtc). Holds depot_tools/ and src/;
 #                    the build goes to src/out/<os>-<arch>-release.
 #   WEBRTC_DEST      where the layout goes (default third_party/libwebrtc-upstream)
 #   NINJA_JOBS       parallel compile jobs (default: about 2 GB of RAM per job,
@@ -34,10 +35,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 repo="$PWD"
 
-# Pins. M150 is branch-heads/7871 (chromiumdash.appspot.com/fetch_milestones?mstone=150).
-webrtc_branch=7871
-webrtc_commit=05e02da9d17f5844e84800fa524dd1eb57d7014c
-depot_tools_commit=c5d6eef1cc00425dea5b149cefe7068455ee4f56
+# Pins. M159 is branch-heads/8154 (chromiumdash.appspot.com/fetch_milestones?mstone=159).
+webrtc_milestone=159
+webrtc_branch=8154
+webrtc_commit=e4a7ca72d35873b589b3b5cb85bb016c60b2534d
+depot_tools_commit=a3d64b95060cc249bf65843c0fc9693a0f267bf5
 # The version of this script's recipe. Bump it whenever a change here changes
 # what a build contains or how it's laid out (the ninja targets, what's
 # archived, prefix_boringssl, the headers copied, the files next to them),
@@ -68,7 +70,7 @@ case "$os/$(uname -s)/$(uname -m)" in
   *) die "$name builds on $([ $os = mac ] && echo 'an arm64 Mac' || echo 'an x64 Linux host'), not $(uname -sm)" ;;
 esac
 
-root="${WEBRTC_CHECKOUT:-$HOME/src/webrtc-m150}"
+root="${WEBRTC_CHECKOUT:-$HOME/src/webrtc}"
 dest_base="${WEBRTC_DEST:-$repo/third_party/libwebrtc-upstream}"
 args_file="$repo/third_party/args/$name.gn"
 out="$root/src/out/$name"
@@ -157,7 +159,7 @@ EOF
     # Both Linux targets come from one checkout: checkout_arm64 pulls the arm64 sysroot.
     if [ "$os" = linux ]; then echo 'target_cpu = ["x64", "arm64"]' >>.gclient; fi
   fi
-  log "gclient sync at $webrtc_commit (branch-heads/$webrtc_branch)"
+  log "gclient sync at $webrtc_commit (branch-heads/$webrtc_branch, M$webrtc_milestone)"
   # --reset reverts every patch; sync_checkout drops the record first.
   sync_checkout -D --no-history --force --reset --revision "src@$webrtc_commit"
   [ "$(git -C src rev-parse HEAD)" = "$webrtc_commit" ] || die "src is not at $webrtc_commit after sync"
@@ -279,7 +281,7 @@ step_package() {
   # build (the hashes are computed without git, so this works in a copy of
   # the repo whose .git is missing or points elsewhere).
   {
-    echo "webrtc https://webrtc.googlesource.com/src.git $webrtc_commit (branch-heads/$webrtc_branch, M150)"
+    echo "webrtc https://webrtc.googlesource.com/src.git $webrtc_commit (branch-heads/$webrtc_branch, M$webrtc_milestone)"
     python3 "$repo/scripts/gyp-webrtc.py" stamp "$triple"
     echo "built $(date -u +%Y-%m-%dT%H:%M:%SZ) on $(uname -sm)"
   } >"$tmp/.source"

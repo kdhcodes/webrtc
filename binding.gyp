@@ -18,7 +18,6 @@
         "src/yuv.cc",
         "src/playout_adm.cc",
         "src/log_hook.cc",
-        "src/sink_reassert.cc",
         "src/receiver_mute.cc",
         "src/transport.cc",
         "src/certificate.cc",

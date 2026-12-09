@@ -20,7 +20,6 @@
 #include "receiver_mute.h"
 #include "rtp.h"
 #include "runtime.h"
-#include "sink_reassert.h"
 #include "transport.h"
 #include "util.h"
 
@@ -214,7 +213,6 @@ class SetLocalObserver : public webrtc::SetLocalDescriptionObserverInterface {
   void OnSetLocalDescriptionComplete(webrtc::RTCError error) override {
     bool ok = error.ok();
     if (ok) {
-      ReassertVideoSinks(pc_);
       ObserveReceivers(sink_, *pc_);
     }
     auto ev = DescriptionOpEvent(*pc_, op_id_, std::move(error));
@@ -240,7 +238,6 @@ class SetRemoteObserver : public webrtc::SetRemoteDescriptionObserverInterface {
   void OnSetRemoteDescriptionComplete(webrtc::RTCError error) override {
     bool ok = error.ok();
     if (ok) {
-      ReassertVideoSinks(pc_);
       ObserveReceivers(sink_, *pc_);
     }
     auto ev = DescriptionOpEvent(*pc_, op_id_, std::move(error));
@@ -681,6 +678,12 @@ PeerConnection::PeerConnection(const Napi::CallbackInfo& info)
                           /*construction=*/true, &config)) {
     return;
   }
+  // RTCStats.timestamp from the system clock (microseconds since the Unix
+  // epoch), which lib/RTCStatsReport.ts turns into Performance time. Since
+  // libwebrtc M159 the default is the environment's monotonic clock, which
+  // isn't epoch-based here. Upstream means to delete the flag
+  // (bugs.webrtc.org/370535296); when it goes, add the offset ourselves.
+  config.set_stats_timestamp_with_environment_clock(false);
 
   sink_ = std::make_shared<EventSink>();
   sink_->Start(env, info[1].As<Napi::Function>());

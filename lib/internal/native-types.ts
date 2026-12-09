@@ -614,7 +614,7 @@ export interface NativeReceiver {
   /**
    * libwebrtc's SetJitterBufferMinimumDelay: the minimum jitter buffer delay
    * in seconds (>= 0), or null for libwebrtc's default. A blocking call to
-   * the worker thread. libwebrtc keeps the value from before the receiver
+   * the network thread. libwebrtc keeps the value from before the receiver
    * gets media on; it does nothing after close(). TypeError for anything
    * else (the JS layer validates first).
    */
@@ -623,7 +623,7 @@ export interface NativeReceiver {
   getStats(): Promise<string>;
   /**
    * libwebrtc's `GetSources()`: every SSRC and CSRC with a packet in the
-   * last 10 s. Synchronous (a blocking call to the worker thread).
+   * last 10 s. Synchronous (a blocking call to the network thread).
    */
   getSources(): NativeRtpSource[];
 }

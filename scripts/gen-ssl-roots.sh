@@ -7,7 +7,7 @@
 #
 #   scripts/gen-ssl-roots.sh
 #
-# Why these roots: M150's list (Google's pki.goog bundle) has no ISRG (Let's
+# Why these roots: upstream's list (Google's pki.goog bundle) has no ISRG (Let's
 # Encrypt) root, and the roots can't be supplied at runtime instead: on
 # Linux libwebrtc's BoringSSL symbols are renamed BSSL_*, so a runtime
 # SSLCertificateVerifier would be handed BoringSSL objects but bind to
@@ -20,7 +20,7 @@
 #
 # Environment:
 #   WEBRTC_CHECKOUT  the gclient root scripts/build-libwebrtc.sh uses
-#                    (default ~/src/webrtc-m150): the generator, the
+#                    (default ~/src/webrtc): the generator, the
 #                    pristine ssl_roots.h (from git, at the pinned commit) and
 #                    vpython3 (for the generator's asn1crypto) come from it.
 #   NODE             the node binary whose roots to use (default: node on PATH)
@@ -33,7 +33,7 @@ die() {
   exit 1
 }
 
-root="${WEBRTC_CHECKOUT:-$HOME/src/webrtc-m150}"
+root="${WEBRTC_CHECKOUT:-$HOME/src/webrtc}"
 node="$(command -v "${NODE:-node}")" || die "no node on PATH"
 commit="$(sed -n 's/^webrtc_commit=//p' scripts/build-libwebrtc.sh)"
 patch_file="$repo/patches/0003-ssl-roots-from-node.patch"
@@ -66,12 +66,7 @@ git -C "$root/src" show "$commit:rtc_base/ssl_roots.h" >"$tmp/a/rtc_base/ssl_roo
   env -i HOME="$HOME" PATH="$root/depot_tools:/usr/bin:/bin" DEPOT_TOOLS_UPDATE=0 \
     DEPOT_TOOLS_METRICS=0 vpython3 "$generator" "$pem"
 )
-# The checked-in header includes <cstddef> for size_t; the generator doesn't
-# write it.
-awk '{ print }
-  /^#define RTC_BASE_SSL_ROOTS_H_$/ && !done { print ""; print "#include <cstddef>"; done = 1 }' \
-  "$tmp/ssl_roots.h" >"$tmp/b/rtc_base/ssl_roots.h"
-grep -q '^#include <cstddef>$' "$tmp/ssl_roots.h" && die "the generator now writes <cstddef> itself; drop the awk above"
+cp "$tmp/ssl_roots.h" "$tmp/b/rtc_base/ssl_roots.h"
 generated="$(grep -c '^/\* subject: ' "$tmp/b/rtc_base/ssl_roots.h")"
 [ "$generated" -eq "$count" ] || die "the header has $generated roots, Node $node_version has $count"
 
@@ -84,7 +79,7 @@ CA list as Node ships it, $count roots) with upstream's
 tools_webrtc/sslroots/generate_sslroots.py, by scripts/gen-ssl-roots.sh.
 Rerun that to refresh them (CONTRIBUTING-AGENTS.md).
 
-M150's own list (36 roots from pki.goog) has no ISRG (Let's Encrypt) root,
+Upstream's own list (pki.goog's roots) has no ISRG (Let's Encrypt) root,
 so TURN over TLS to a server with a Let's Encrypt certificate failed the
 handshake. The roots can't be supplied at runtime instead: on Linux
 BoringSSL's symbols are renamed BSSL_*, so a runtime certificate verifier

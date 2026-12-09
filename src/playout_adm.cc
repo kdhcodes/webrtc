@@ -89,7 +89,7 @@ class PlayoutAdm : public AudioDeviceModule {
     if (initialized_) {
       return 0;
     }
-    // Not libwebrtc's network, worker or signaling thread, and never a JS
+    // Not libwebrtc's network or signaling thread, and never a JS
     // thread: the pull runs the mixer, NetEq and the sinks' OnData, and must
     // never wait on any of those.
     queue_ = env_.task_queue_factory().CreateTaskQueue(
@@ -306,7 +306,7 @@ class PlayoutAdm : public AudioDeviceModule {
   // One tick of loop `loop`, on queue_. Holds mutex_ across the transport
   // call: that is what lets StopPlayout, RegisterAudioCallback and
   // Terminate guarantee no call is in progress when they return. Safe
-  // because a pull never waits on the threads that call those (worker) or
+  // because a pull never waits on the thread that calls those (network) or
   // on JS, and callers of those hold nothing a pull needs.
   void Pull(uint64_t loop) {
     webrtc::MutexLock lock(&mutex_);

@@ -16,7 +16,7 @@
 //       build's LICENSE.md (D/<triple>/LICENSE.md, libwebrtc's own
 //       generator; D defaults to third_party/libwebrtc-upstream) and, for the
 //       directories that file leaves out, from the libwebrtc checkout SRC
-//       (default ~/src/webrtc-m150/src). Fails if any listed directory has no
+//       (default ~/src/webrtc/src). Fails if any listed directory has no
 //       licence text.
 //
 // `components` reads what is archived, not what the webrtc target links:
@@ -358,7 +358,7 @@ function main() {
     generate(
       root,
       resolve(opt('--libwebrtc-dir', join(root, 'third_party/libwebrtc-upstream'))),
-      resolve(opt('--checkout', join(homedir(), 'src/webrtc-m150/src'))),
+      resolve(opt('--checkout', join(homedir(), 'src/webrtc/src'))),
     );
   } else {
     console.error(
