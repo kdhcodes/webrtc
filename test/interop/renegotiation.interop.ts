@@ -97,9 +97,8 @@ test('removeTrack on either side, with renegotiation, ends that direction only',
   await connect(c, c.nodeOffers);
   const [audio, video] = tracks.map((e) => e.track) as [MediaStreamTrack, MediaStreamTrack];
   // A sink on Chrome's video from the start, as an app attaches one in
-  // ontrack. Our removeTrack makes libwebrtc recreate this video's receive
-  // stream, which under CPU load can race a packet in flight and null the
-  // stream's sink; src/sink_reassert.cc restores it (PLAN.md "Gotchas").
+  // ontrack: it must keep getting frames across our removeTrack (up to
+  // libwebrtc M150 a race could null the stream's sink; PLAN.md "Gotchas").
   const attached = new nonstandard.RTCVideoSink(video);
   t.after(() => attached.stop());
   await Promise.all([next(attached, 'frame'), chromeSees(c.chrome, 320, 240, 200)]);

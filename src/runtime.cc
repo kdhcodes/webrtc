@@ -23,7 +23,6 @@ namespace {
 
 struct Runtime {
   std::unique_ptr<webrtc::Thread> network;
-  std::unique_ptr<webrtc::Thread> worker;
   std::unique_ptr<webrtc::Thread> signaling;
   webrtc::scoped_refptr<webrtc::PeerConnectionFactoryInterface> factory;
 
@@ -33,9 +32,6 @@ struct Runtime {
     network = webrtc::Thread::CreateWithSocketServer();
     network->SetName("wrtc-network", nullptr);
     network->Start();
-    worker = webrtc::Thread::Create();
-    worker->SetName("wrtc-worker", nullptr);
-    worker->Start();
     signaling = webrtc::Thread::Create();
     signaling->SetName("wrtc-signaling", nullptr);
     signaling->Start();
@@ -44,7 +40,6 @@ struct Runtime {
 
     webrtc::PeerConnectionFactoryDependencies deps;
     deps.network_thread = network.get();
-    deps.worker_thread = worker.get();
     deps.signaling_thread = signaling.get();
     deps.socket_factory = network->socketserver();
     deps.event_log_factory = std::make_unique<webrtc::RtcEventLogFactory>();
@@ -54,7 +49,7 @@ struct Runtime {
     // real hardware (no mic permission prompts, works headless) and pulls
     // playout every 10 ms, which is what delivers remote audio to sinks.
     // It never records; local audio goes through external sources.
-    deps.adm = worker->BlockingCall([&] { return CreatePlayoutAdm(env); });
+    deps.adm = network->BlockingCall([&] { return CreatePlayoutAdm(env); });
     deps.audio_encoder_factory = webrtc::CreateBuiltinAudioEncoderFactory();
     deps.audio_decoder_factory = webrtc::CreateBuiltinAudioDecoderFactory();
     deps.audio_processing_builder =
@@ -93,10 +88,6 @@ webrtc::Thread* SignalingThread() {
 
 webrtc::Thread* NetworkThread() {
   return GetRuntime()->network.get();
-}
-
-webrtc::Thread* WorkerThread() {
-  return GetRuntime()->worker.get();
 }
 
 }  // namespace wrtc

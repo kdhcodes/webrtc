@@ -107,8 +107,11 @@ test('a feed that throws neither escapes the clock nor starves the feeds after i
   });
   let pushes = 0;
   const pushed = new Promise<void>((resolve) => {
+    // Also waits for the failing feed's second tick: a first tick 50 ms late
+    // (a loaded machine) emits all five of these at once, in the one tick in
+    // which the failing feed has thrown once.
     const healthy = new Pacer(100, performance.now(), 5, () => {
-      if (++pushes === 5) resolve();
+      if (++pushes >= 5 && failures >= 2) resolve();
     });
     startPacer(failing);
     startPacer(healthy);

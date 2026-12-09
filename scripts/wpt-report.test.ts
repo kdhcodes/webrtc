@@ -1,7 +1,7 @@
 // Tests of scripts/wpt-report.mjs, the README's WPT badge and the WPT.md
 // page it links to, against a real run's results:
 // wpt-report.fixture.json.gz is test/wpt/out/ours.json from `pnpm run wpt`
-// on darwin-arm64 (2026-11-22, 2206 / 2337), with only the statuses kept
+// on darwin-arm64 (2026-12-09, libwebrtc M159, 2208 / 2339), with only the statuses kept
 // (no messages or timings), gzipped. Regenerate it the same way after a WPT
 // vendor bump.
 import assert from 'node:assert/strict';
@@ -42,7 +42,7 @@ test('the badge is subtests passed out of all of them', () => {
   assert.deepEqual(badge(results), {
     schemaVersion: 1,
     label: 'WPT',
-    message: '2206 / 2337',
+    message: '2208 / 2339',
     color: 'green',
   });
 });
@@ -102,14 +102,14 @@ test("the summary table's sections add up to the total", () => {
   const rows = [...md.matchAll(/^\| \[[^\]]+\]\(#[\w-]+\) \| (\d+) \| (\d+) \| (\d+) \|$/gm)];
   assert.equal(rows.length, 8);
   const sum = (i: number) => rows.reduce((n, row) => n + Number(row[i]), 0);
-  assert.deepEqual([sum(1), sum(2), sum(3)], [2206, 131, 2337]);
-  assert.match(md, /^\| \*\*Total\*\* \| \*\*2206\*\* \| \*\*131\*\* \| \*\*2337\*\* \|$/m);
+  assert.deepEqual([sum(1), sum(2), sum(3)], [2208, 131, 2339]);
+  assert.match(md, /^\| \*\*Total\*\* \| \*\*2208\*\* \| \*\*131\*\* \| \*\*2339\*\* \|$/m);
 });
 
 test('the header has the date, the linked commit, the platform and the total', () => {
   assert.match(
     md,
-    /^# WPT results\n\nWeb Platform Tests `webrtc\/` \(`test\/wpt\/`\) on darwin-arm64, 2026-11-22, at \[`0123456`\]\(https:\/\/github\.com\/kdhcodes\/webrtc\/commit\/0123456789abcdef0123456789abcdef01234567\):\n\*\*2206 \/ 2337 subtests pass\.\*\*\n/,
+    /^# WPT results\n\nWeb Platform Tests `webrtc\/` \(`test\/wpt\/`\) on darwin-arm64, 2026-11-22, at \[`0123456`\]\(https:\/\/github\.com\/kdhcodes\/webrtc\/commit\/0123456789abcdef0123456789abcdef01234567\):\n\*\*2208 \/ 2339 subtests pass\.\*\*\n/,
   );
 });
 
@@ -176,7 +176,7 @@ test('the CLI writes wpt.json and WPT.md', (t) => {
   assert.equal(run.status, 0, run.stderr);
   assert.equal(
     readFileSync(join(dir, 'out', 'wpt.json'), 'utf8'),
-    '{"schemaVersion":1,"label":"WPT","message":"2206 / 2337","color":"green"}\n',
+    '{"schemaVersion":1,"label":"WPT","message":"2208 / 2339","color":"green"}\n',
   );
   assert.equal(readFileSync(join(dir, 'out', 'WPT.md'), 'utf8'), md);
 });

@@ -7,10 +7,10 @@ Read `SPEC-LAYER-PLAN.md` (your work package's section, "Conventions",
 ## Setup
 
 In the main checkout (once): `scripts/build-libwebrtc.sh darwin-arm64`
-(upstream libwebrtc M150 from source, with our gn args from
+(upstream libwebrtc M159 from source, with our gn args from
 `third_party/args/` and our patches from `patches/`, into
 `third_party/libwebrtc-upstream/mac-arm64-release`; the first build checks
-out about 20 GB into `~/src/webrtc-m150` and takes a while, later ones
+out about 20 GB into `~/src/webrtc` and takes a while, later ones
 minutes), then `pnpm install`, then `pnpm run build`. The Linux builds come
 from an x64 Linux host (gpubox, below) and are copied here for Docker:
 `rsync -a gpubox:repos/personal/libwebrtc-rs-js-libwebrtc/$(python3 scripts/gyp-webrtc.py config-id)/linux-arm64-release third_party/libwebrtc-upstream/`.
@@ -311,7 +311,7 @@ depot_tools pins, the recipe version (`libwebrtc_recipe` in
 `patches/`, so a branch that changes any of them builds its own and never replaces the one other branches link
 (they share a build when their configurations match).
 `scripts/gpubox-test.sh -- scripts/build-libwebrtc.sh linux-x64` (and
-`linux-arm64`) make them from the box's checkout in `~/src/webrtc-m150`,
+`linux-arm64`) make them from the box's checkout in `~/src/webrtc`,
 which every configuration shares, so run one libwebrtc build at a time. A
 libwebrtc build takes long enough that a dropped SSH session can kill it:
 start it detached on the box (`setsid nohup ... &`) instead. Delete `<id>`
@@ -334,7 +334,7 @@ Whenever the libwebrtc build changes (the upstream pin, `third_party/args`,
    upstream's `tools_webrtc/sslroots/generate_sslroots.py`, and records the
    Node version in the patch header. It leaves the patch alone when only the
    generator's timestamp would change. The roots are compiled in because
-   M150's own list (pki.goog's 36) has no ISRG (Let's Encrypt) root, and a
+   upstream's own list (pki.goog's, 21 roots in M159) has no ISRG (Let's Encrypt) root, and a
    runtime `SSLCertificateVerifier` is no way round that: on Linux
    BoringSSL's symbols are renamed `BSSL_*`, so a verifier would bind to
    Node's OpenSSL.
@@ -468,12 +468,12 @@ the details):
    deps`, plus the `%include`s of nasm sources) to their deepest
    `third_party/<name>` directory, so nested code (libaom's `vector`,
    x86inc) is listed too. Linux out dirs are on gpubox
-   (`~/src/webrtc-m150/src/out`); give it the member list of the archive
+   (`~/src/webrtc/src/out`); give it the member list of the archive
    on this Mac, since gpubox's own copy may be older.
 2. `node scripts/third-party-notices.mjs generate --libwebrtc-dir
    <...>/third_party/libwebrtc-upstream`: licence texts from each triple's
    `LICENSE.md` (libwebrtc's own generator), and for directories it leaves
-   out, from the checkout (`--checkout`, default `~/src/webrtc-m150/src`).
+   out, from the checkout (`--checkout`, default `~/src/webrtc/src`).
    It fails on a directory with no licence text.
 
 Rerun both whenever the libwebrtc build changes, and commit the
@@ -721,27 +721,9 @@ Lines are info severity and up, as `RTCLOG <seconds> [<thread>] (<file>:<line>):
 so JS-side timestamps line up with them. While it's on, libwebrtc's own
 stderr output is off and error-level lines are printed to stderr by the
 hook instead, so a few more of them show up than usual. Grep libwebrtc's
-source (upstream M150, `branch-heads/7871` at `05e02da9d17f`, plus
-`patches/`; checked out in `~/src/webrtc-m150/src`) for the message to find
+source (upstream M159, `branch-heads/8154` at `e4a7ca72d358`, plus
+`patches/`; checked out in `~/src/webrtc/src`) for the message to find
 what logged it.
-
-**The removeTrack race stress repro.** `scripts/stress-removetrack-race.mjs`
-reproduces the libwebrtc race that `src/sink_reassert.cc` works around
-(PLAN.md "Gotchas"): runs of two PCs sending each other video, a
-`removeTrack` and renegotiation, then a sink that must get a frame. It
-loads the CPU itself (`--load N` busy loops, default one per CPU) and counts
-races from the libwebrtc log. It isn't part of `pnpm test` (minutes, and
-it saturates the machine); run it after touching `sink_reassert.cc`, the
-SLD/SRD completion path, or the libwebrtc pin. Not on gpubox, which is
-shared.
-
-```sh
-node scripts/stress-removetrack-race.mjs --runs 600 [--load 12] [--log /tmp/race.log]
-```
-
-It prints each run that hit the race or lost frames, then a summary: runs
-without frames (must be 0), races hit, and how fast each was restored.
-Without the workaround about 1 run in 180 loses its frames for good.
 
 **The V8 wasm crash in workers.** Node 24, 25 and 26 crash the process when
 workers that use wasm (Node's TypeScript type stripping included) come and

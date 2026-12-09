@@ -76,8 +76,7 @@
       }
     },
     "webrtc/RTCConfiguration-iceCandidatePoolSize.html": {
-      "status": "KILLED",
-      "reason": "native: after two PCs with iceCandidatePoolSize 255, the next new RTCPeerConnection() blocks in PeerConnectionFactory::Create for over 60 s while the network thread binds UDP sockets for the 510 pooled sessions (BasicPortAllocatorSession::OnNetworksChanged); wrtc is killed here too",
+      "status": "OK",
       "subtests": {
         "Initialize a new RTCPeerConnection with no iceCandidatePoolSize": "PASS",
         "Initialize a new RTCPeerConnection with iceCandidatePoolSize: 0": "PASS",
@@ -85,7 +84,9 @@
         "Initialize a new RTCPeerConnection with iceCandidatePoolSize: -1 (Out Of Range)": "PASS",
         "Initialize a new RTCPeerConnection with iceCandidatePoolSize: 256 (Out Of Range)": "PASS",
         "Reconfigure RTCPeerConnection instance iceCandidatePoolSize to 0": "PASS",
-        "Reconfigure RTCPeerConnection instance iceCandidatePoolSize to 255": "PASS"
+        "Reconfigure RTCPeerConnection instance iceCandidatePoolSize to 255": "PASS",
+        "Reconfigure RTCPeerConnection instance iceCandidatePoolSize to -1 (Out Of Range)": "PASS",
+        "Reconfigure RTCPeerConnection instance iceCandidatePoolSize to 256 (Out Of Range)": "PASS"
       }
     },
     "webrtc/RTCConfiguration-iceServers.html?interop-2026": {

@@ -221,6 +221,23 @@ test('getStats reports the media flowing, per connection and per sender/receiver
   assert.ok(viaTrack.includes('inbound-rtp'));
 });
 
+test('getStats timestamps are Performance time (milliseconds since the Unix epoch)', async (t) => {
+  // libwebrtc M159 stamps stats from a monotonic clock unless told
+  // otherwise (src/peer_connection.cc), which is off by decades. The second
+  // of slack is for libwebrtc's wall clock being stepped or slewed away
+  // from Node's, which is fixed at process start.
+  const p = pair(t);
+  const before = performance.timeOrigin + performance.now();
+  const report = await p.a.getStats();
+  const after = performance.timeOrigin + performance.now();
+  const stats = [...report.values()].find((s) => s.type === 'peer-connection');
+  assert.ok(stats, 'no peer-connection stats');
+  assert.ok(
+    stats.timestamp >= before - 1000 && stats.timestamp <= after + 1000,
+    `${stats.timestamp} is not between ${before} and ${after}`,
+  );
+});
+
 test("a nonstandard video source's media-source stats carry the pushed frame size", async (t) => {
   const p = pair(t);
   const m = media(t, 320, 240);

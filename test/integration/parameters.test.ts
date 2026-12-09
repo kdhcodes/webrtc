@@ -36,9 +36,10 @@ async function until(
 }
 
 test("a getParameters/setParameters round trip keeps libwebrtc's default simulcast scaling", async (t) => {
-  // 640x360 is too small for three layers, so libwebrtc sends two. With its
-  // default scaling those are 320 and 640 wide; explicit 4/2/1 scales would
-  // make them 160 and 320.
+  // 640x360 is too small for three layers, so libwebrtc sends two. Since
+  // M159 addTransceiver() gives the encodings explicit 4/2/1 scales (the
+  // spec's defaults), so those two are the lowest: 160 and 320 wide. (Up to
+  // M150 the scales stayed unset, and the two layers were 320 and 640.)
   const { video } = media(t, 640, 360);
   const p = pair(t);
   const { sender } = p.a.addTransceiver(video, {
@@ -57,7 +58,7 @@ test("a getParameters/setParameters round trip keeps libwebrtc's default simulca
   await reaches(p.a, 'connected');
 
   const before = await until(sender, (s) => (s.l?.width ?? 0) > 0 && (s.m?.width ?? 0) > 0);
-  assert.deepEqual([before.l?.width, before.m?.width], [320, 640]);
+  assert.deepEqual([before.l?.width, before.m?.width], [160, 320]);
 
   const parameters = sender.getParameters();
   assert.deepEqual(
@@ -70,7 +71,7 @@ test("a getParameters/setParameters round trip keeps libwebrtc's default simulca
   );
   await sender.setParameters(parameters);
   const after = await until(sender, (s) => (s.l?.frames ?? 0) >= (before.l?.frames ?? 0) + 15);
-  assert.deepEqual([after.l?.width, after.m?.width], [320, 640]);
+  assert.deepEqual([after.l?.width, after.m?.width], [160, 320]);
 });
 
 /**

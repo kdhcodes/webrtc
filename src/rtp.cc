@@ -1296,7 +1296,7 @@ Napi::Value Receiver::GetParameters(const Napi::CallbackInfo& info) {
 }
 
 // setJitterBufferMinimumDelay(seconds: number | null). A blocking proxy call
-// to the worker thread, like getParameters(); libwebrtc caches the value
+// to the network thread, like getParameters(); libwebrtc caches the value
 // until the receiver has a media channel and an SSRC, and keeps it across
 // them. Works after close() (it then does nothing).
 Napi::Value Receiver::SetJitterBufferMinimumDelay(
@@ -1322,7 +1322,7 @@ Napi::Value Receiver::GetStats(const Napi::CallbackInfo& info) {
 
 Napi::Value Receiver::GetSources(const Napi::CallbackInfo& info) {
   Napi::Env env = info.Env();
-  // A blocking call to the worker thread, as GetParameters() is.
+  // A blocking call to the network thread, as GetParameters() is.
   std::vector<webrtc::RtpSource> sources = receiver_->GetSources();
   // RtpSource timestamps are on the receive path's clock: the default
   // environment's real-time clock.

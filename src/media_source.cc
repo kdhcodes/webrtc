@@ -14,12 +14,12 @@
 #include "api/media_stream_interface.h"
 #include "api/notifier.h"
 #include "api/video/i420_buffer.h"
+#include "api/video/video_adapter.h"
+#include "api/video/video_broadcaster.h"
 #include "api/video/video_frame.h"
 #include "api/video/video_rotation.h"
 #include "api/video_track_source_constraints.h"
 #include "libyuv/scale.h"
-#include "media/base/video_adapter.h"
-#include "media/base/video_broadcaster.h"
 #include "media_track.h"
 #include "rtc_base/crypto_random.h"
 #include "rtc_base/synchronization/mutex.h"
@@ -213,7 +213,8 @@ class PushedVideoSource
     return true;
   }
 
-  // Sinks are added and removed on the worker thread (VideoTrack).
+  // Sinks are added and removed on libwebrtc's worker thread, which since
+  // M159 is the network thread (VideoTrack).
   void AddOrUpdateSink(webrtc::VideoSinkInterface<webrtc::VideoFrame>* sink,
                        const webrtc::VideoSinkWants& wants) override {
     if (IsUnadaptedVideoSink(sink)) {

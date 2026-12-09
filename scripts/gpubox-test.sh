@@ -19,7 +19,7 @@
 # build-libwebrtc.sh), the gn args (without comments) and patches/. Every checkout with the same configuration links the
 # same builds, and building one never replaces a build another branch with
 # other args or patches links. Both Linux triples build on the box, from its
-# checkout in ~/src/webrtc-m150, into that directory (WEBRTC_DEST):
+# checkout in ~/src/webrtc, into that directory (WEBRTC_DEST):
 #   scripts/gpubox-test.sh -- scripts/build-libwebrtc.sh linux-x64
 #   scripts/gpubox-test.sh -- scripts/build-libwebrtc.sh linux-arm64
 # Configurations no branch uses any more can be deleted (about 1 GB each).

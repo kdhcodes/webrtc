@@ -1,7 +1,7 @@
 # libwebrtc-rs-js: plan and spike notes
 
 Goal: a Node.js WebRTC implementation to replace `@roamhq/wrtc`. A thin C++
-N-API addon over **libwebrtc M150** (our own build of upstream; see
+N-API addon over **libwebrtc M159** (our own build of upstream; see
 "Building libwebrtc" below), a
 spec-shaped JS layer on top, and the WPT `webrtc/` subset as the
 conformance metric. Targets: macOS and Ubuntu (x64 + arm64). No Windows, no
@@ -44,7 +44,7 @@ Docker; x64 under emulation, 10/10 runs, 24 MB binary).**
    was a prebuilt M150 (`webrtc-a545de4`), which solved the hard build
    problems: libwebrtc itself (depot_tools, tens of GB, hours per
    platform), and BoringSSL symbol prefixing on Linux so it can't clash
-   with Node's OpenSSL. Since 2026-11-22 we build upstream M150 ourselves
+   with Node's OpenSSL. Since 2026-11-22 we build upstream ourselves (M159 now)
    (`scripts/build-libwebrtc.sh`; "Building libwebrtc" below).
 3. **node-gyp** as the build tool (the standard for Node addons). Flags are
    derived from the libwebrtc build's `webrtc.ninja` by
@@ -313,51 +313,31 @@ Lifetime:
   that `setCodecPreferences` refuses H264, and the sendrecv → sendonly →
   sendrecv regression. WPT's H264 subtests fail on every platform (reason
   "H264 is not built in (no H264, by decision)").
-- **A remote video track can stop getting frames for good after a
-  renegotiation** (libwebrtc race, worked around natively). Seen after
-  `removeTrack` then renegotiate: under CPU load about 1 run in 180 of a
-  Node-to-Node repro, never on an idle machine; the Chrome interop
-  removeTrack test could hit it too. The stream keeps decoding
-  (`framesDecoded` climbs) but no sink, not even one on `track.clone()`,
-  gets a frame.
-  - **Cause** (confirmed with libwebrtc's logs on the a545de4 prebuilt;
-    line numbers at upstream M150 05e02da, which has the same code):
-    sendrecv to recvonly changes the m-section's decoders (a recvonly offer
-    lists decoder-only formats), so `WebRtcVideoReceiveStream::
-    RecreateReceiveStream` destroys and recreates the receive stream
-    (`media/engine/webrtc_video_engine.cc:3718-3752`). A packet the network
-    thread had already resolved to the old stream reaches the worker after
-    that and goes to the undemuxable handler (`call/call.cc:1447-1501`).
-    `ReCreateDefaultReceiveStream` (`webrtc_video_engine.cc:3381-3412`)
-    can't add a default stream for that SSRC ("already exists"), but still
-    calls `SetSink(ssrc, default_sink_)` (:3411) with `default_sink_ ==
-    nullptr`, which nulls the signaled stream's sink. `VideoRtpReceiver`
-    never sets it again: it returns early when the SSRC is unchanged
-    (`pc/video_rtp_receiver.cc:140-141`).
-  - **Upstream:** webrtc 6ded798 (main@{#48423}, 2026-08-25) stopped
-    recreating the stream on decoder changes, which removes this trigger,
-    but `ReCreateDefaultReceiveStream`'s `SetSink(nullptr)` is still on
-    main. Our M150 build has it too; a fix could go in `patches/`. A
-    ready-to-file report is in
-    `docs/upstream/libwebrtc-default-sink-nulled.md` (not filed).
-  - **Workaround** (`src/sink_reassert.cc`): after every successful
-    SLD/SRD, each video receiver's sink is set again on the worker, as the
-    receiver does on setup (`GetRestartFunctionForMediaChannel_w`), through
-    libwebrtc's internal classes (`RtpReceiverProxyWithInternal`,
-    `VideoRtpReceiver`, `VideoRtpTrackSource`; each downcast is a
-    `dynamic_cast`, and anything unexpected is skipped). The task hops
-    through the network thread first, so it lands after any stale packet.
-    It's idempotent and skipped once the PC is closing (`PcRef::closed`).
-    Under load, 0 failures in 1,620 prototype runs (20 races, each restored
-    within 4 ms), and 0 in 700 runs of the stress script on macOS (3 races,
-    restored within 2.7 ms). Remove it when a libwebrtc upgrade lacks
-    `RecreateReceiveStream` (a `static_assert` on 6ded798's
-    `VideoReceiveStreamInterface::SetDecoders` fails the build then) or
-    upstream fixes the `SetSink(nullptr)`; recheck it on every upgrade.
+- **A remote video track could stop getting frames for good after a
+  renegotiation** (libwebrtc race; gone since the M159 upgrade, 2026-12-09).
+  On M150, `removeTrack` then renegotiate failed about 1 run in 180 under
+  CPU load: sendrecv to recvonly changed the m-section's decoders, libwebrtc
+  recreated the video receive stream, and a packet the network thread had
+  already resolved to the old stream reached the worker thread afterwards
+  and went down the unsignaled path, where `ReCreateDefaultReceiveStream`
+  calls `SetSink(ssrc, default_sink_)` with a null default sink. We worked
+  around it natively (`src/sink_reassert.cc`, re-setting each video
+  receiver's sink after every SLD/SRD; see git history).
+  - **Why it's gone in M159:** webrtc 6ded798 stopped recreating the stream
+    on decoder changes (`SetDecoders`), and there is no separate worker
+    thread any more: `Call::DeliverRtpPacket` resolves the sink and delivers
+    in one step on the network thread, so no packet can be in flight
+    between the two. The workaround, its test and its stress script were
+    removed with the upgrade, after 600 runs of the stress script under
+    load without the workaround: 0 without frames, 0 races in the log.
+  - **Still upstream:** `ReCreateDefaultReceiveStream`'s `SetSink(ssrc,
+    default_sink_)` is unchanged in M159 (`media/engine/
+    webrtc_video_engine.cc:3532`), so anything else that sends a signaled
+    SSRC's packet down the unsignaled path would null its sink again. A
+    report draft is in `docs/upstream/libwebrtc-default-sink-nulled.md` (not
+    filed; its line numbers are M150's).
   - Tests: `test/integration/renegotiation.test.ts` (video keeps flowing
-    across direction changes; the libwebrtc log shows a re-assert after
-    every SLD/SRD). The race itself: `scripts/stress-removetrack-race.mjs`
-    (CONTRIBUTING-AGENTS.md).
+    across direction changes).
 - **libwebrtc's SCTP and DTLS transport objects aren't proxied.**
   `pc->GetSctpTransport()` (and `dtls_transport()` under it) return the raw
   objects, whose `RegisterObserver`/`UnregisterObserver` must run on the
@@ -720,7 +700,7 @@ Chromium's Debian bullseye sysroot with `--sysroot`. Not done yet.
 
 ## Building libwebrtc
 
-We build upstream libwebrtc M150 (`branch-heads/7871`, pinned in
+We build upstream libwebrtc M159 (`branch-heads/8154`, pinned in
 `scripts/build-libwebrtc.sh`) ourselves, with the gn args in
 `third_party/args/` and our patches in `patches/` (each patch's header says
 why it's there). How to build, refresh the TURN root certificates, and

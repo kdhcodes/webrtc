@@ -1,14 +1,8 @@
-// Video across renegotiations, and the native workaround that re-sets each
-// video receiver's sink after every SLD/SRD (src/sink_reassert.cc; PLAN.md
-// "Gotchas"). The race it works around is too rare to hit in a test:
-// scripts/stress-removetrack-race.mjs reproduces it under load.
+// Video across renegotiations: it keeps reaching sinks through direction
+// changes. (Up to libwebrtc M150 a race could null a receiver's sink here;
+// PLAN.md "Gotchas".)
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { type TestContext, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import {
   type MediaStreamTrack,
   nonstandard,
@@ -57,40 +51,4 @@ test('video keeps reaching sinks attached before and after, across direction cha
     await Promise.all([next(early.a, 'frame'), next(sinkOn(t, fromB), 'frame')]);
     if (sending) await next(early.b, 'frame');
   }
-});
-
-test('after each SLD and SRD, every video receiver gets its sink set again', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'wrtc-sink-reassert-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const script = fileURLToPath(new URL('./sink-reassert-child.ts', import.meta.url));
-  const log = join(dir, 'libwebrtc.log');
-  const env = {
-    ...process.env,
-    WRTC_LOG: 'SetSink: ssrc',
-    WRTC_LOG_FILE: log,
-    RENEGOTIATIONS: '3',
-  };
-  const { code, stdout } = await new Promise<{ code: number | string; stdout: string }>(
-    (resolve) => {
-      execFile(process.execPath, [script], { env, timeout: 30_000 }, (error, out) => {
-        resolve({ code: error ? (error.signal ?? error.code ?? 'error') : 0, stdout: out });
-      });
-    },
-  );
-  assert.equal(code, 0, `the child ended with ${code} (SIGTERM: it hung)`);
-  const counts = JSON.parse(stdout) as number[];
-  // Without the re-assert, libwebrtc sets the sink once (receiver setup)
-  // and never again while the SSRC stays the same: counts would be all 1.
-  assert.deepEqual(counts, [3, 5, 7, 9]);
-  const lines = readFileSync(log, 'utf8').split('\n').filter(Boolean);
-  // The log hook passes only matching lines, prefixed with time and thread.
-  for (const line of lines) {
-    assert.match(
-      line,
-      /^RTCLOG \d+\.\d{6} \[\S+\] \(webrtc_video_engine\.cc:\d+\): SetSink: ssrc:/,
-    );
-  }
-  // All for the one SSRC b receives; the last one is close() clearing it.
-  assert.equal(new Set(lines.map((l) => l.match(/ssrc:(\d+)/)?.[1])).size, 1);
-  assert.match(lines.at(-1) ?? '', / nullptr$/);
 });

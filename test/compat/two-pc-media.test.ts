@@ -59,8 +59,8 @@ type Both<T> = { wrtc: T; ours: T };
 // The stats comparison. The scenario samples stats only once both peers have
 // the members that wait on media or RTCP (framesPerSecond, round-trip times,
 // the remote-* types), so the differences left are between the two
-// libwebrtc versions (our newer M150, wrtc's older one), plus one slow
-// member (timingDependentStatsMembers). Each version allowance is one-way:
+// libwebrtc versions (our newer M159, wrtc's older one), plus the slow
+// members (timingDependentStatsMembers). Each version allowance is one-way:
 // a member listed as ours-only fails the test if wrtc reports it and we
 // don't. RTP streams are keyed `<type>/<kind>`; candidates and pairs are
 // the selected pair's.
@@ -73,6 +73,9 @@ const oursOnlyStatsMembers: Record<string, string[]> = {
   // (libwebrtc's AdaptedVideoTrackSource records it only in AdaptFrame).
   'media-source': ['height', 'width'],
   'remote-candidate': ['foundation', 'usernameFragment'],
+  // Since libwebrtc M159, and only once a measurement has come back: in
+  // about one run in three here.
+  'remote-outbound-rtp/audio': ['roundTripTime'],
   'inbound-rtp/audio': [
     'delayedPacketOutageSamples',
     'interruptionCount',
@@ -107,6 +110,8 @@ const oursOnlyStatsMembers: Record<string, string[]> = {
     'encodingIndex',
     'packetsSentWithEct1',
     'powerEfficientEncoder',
+    'psnrMeasurements',
+    'psnrSum',
     'rtxSsrc',
     'scalabilityMode',
     'targetBitrate',
@@ -121,7 +126,8 @@ const wrtcOnlyStatsMembers: Record<string, string[]> = {
   'inbound-rtp/audio': ['trackId'],
   'inbound-rtp/video': ['trackId'],
   'outbound-rtp/audio': ['trackId'],
-  'outbound-rtp/video': ['trackId'],
+  // libwebrtc no longer reports totalEncodedBytesTarget (gone by M159).
+  'outbound-rtp/video': ['totalEncodedBytesTarget', 'trackId'],
 };
 
 /**
@@ -134,10 +140,11 @@ const oursOnlyStatsTypes = new Set(['remote-outbound-rtp/video']);
 const wrtcOnlyStatsTypes = new Set(['track', 'stream']);
 
 /**
- * The one timing-dependent member left, allowed either way: it needs an
- * RTP-to-NTP mapping, which takes two RTCP sender reports. For audio those
- * arrive about 5 s apart, so both implementations take 6 to 10 s to report
- * it; waiting for it would more than double the scenario's run time.
+ * The timing-dependent members left, allowed either way.
+ * estimatedPlayoutTimestamp needs an RTP-to-NTP mapping, which takes two
+ * RTCP sender reports. For audio those arrive about 5 s apart, so both
+ * implementations take 6 to 10 s to report it; waiting for it would more
+ * than double the scenario's run time.
  */
 const timingDependentStatsMembers: Record<string, string[]> = {
   'inbound-rtp/audio': ['estimatedPlayoutTimestamp'],

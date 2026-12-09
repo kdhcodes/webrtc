@@ -273,7 +273,8 @@ Napi::Value DataChannel::Send(const Napi::CallbackInfo& info) {
     return env.Undefined();
   }
   auto bytes = info[0].As<Napi::Uint8Array>();
-  webrtc::CopyOnWriteBuffer payload(bytes.Data(), bytes.ByteLength());
+  webrtc::CopyOnWriteBuffer payload(
+      std::span<const uint8_t>(bytes.Data(), bytes.ByteLength()));
   bool ok = channel_->Send(webrtc::DataBuffer(payload, SafeToBool(info[1])));
   return Napi::Boolean::New(env, ok);
 }
